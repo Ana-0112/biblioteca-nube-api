@@ -376,6 +376,45 @@ app.delete("/libros/:id", async (req, res) => {
     return res.status(500).json({ ok: false, error: "No se pudo eliminar el libro" });
   }
 });
+app.post("/libros/registrar", async (req, res) => {
+  try {
+    const pdfUrl = (req.body?.pdfUrl || "").trim();
+    const tituloLimpio = (req.body?.titulo || "Libro PDF")
+      .replace(/\.pdf$/i, "")
+      .trim();
+
+    if (!pdfUrl) {
+      return res.status(400).json({ ok: false, error: "Falta pdfUrl" });
+    }
+
+    const appOrigen =
+      req.body?.app && String(req.body.app).trim() !== ""
+        ? String(req.body.app).trim().toLowerCase()
+        : "kids";
+
+    const nuevoLibro = await Libro.create({
+      app: appOrigen,
+      titulo: tituloLimpio || "Libro PDF",
+      autor: (req.body?.autor || "Archivo en la nube").trim(),
+      categoria: (req.body?.categoria || "General").trim(),
+      saga: req.body?.saga && String(req.body.saga).trim() !== ""
+        ? String(req.body.saga).trim()
+        : null,
+      tamano: (req.body?.tamano || "PDF").trim(),
+      paginas: Number(req.body?.paginas) > 0 ? Number(req.body.paginas) : 1,
+      portadaColorArgb: req.body?.portadaColorArgb
+        ? Number(req.body.portadaColorArgb)
+        : -4696968,
+      pdfUrl,
+      cloudinaryPublicId: (req.body?.cloudinaryPublicId || `app_${Date.now()}`).trim()
+    });
+
+    return res.status(201).json({ ok: true, libro: nuevoLibro });
+  } catch (error) {
+    console.error("Error registrando libro:", error);
+    return res.status(500).json({ ok: false, error: "No se pudo guardar el libro en la base de datos" });
+  }
+});
 
 // ==========================================
 // 6. ARRANQUE DEL SERVIDOR
